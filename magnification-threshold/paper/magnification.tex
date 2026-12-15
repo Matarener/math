@@ -1,0 +1,518 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\emergencystretch=2em
+\usepackage{xcolor}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{fact}[theorem]{Fact}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\MCSP}{\mathrm{MCSP}}
+\newcommand{\SIZE}{\mathrm{SIZE}}
+\newcommand{\parP}{\oplus\mathrm{P}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\lean}[1]{\texttt{\small #1}}
+
+\title{A Sharper Hardness-Magnification Threshold for MCSP\\ via Many-Layer High-Girth Hashing}
+\author{Proof developed by \textbf{Claude} (Anthropic) and \textbf{ChatGPT Astra 6.3}\\[2pt]
+\small Repository: \url{https://github.com/Matarener/math}}
+\date{Working draft, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\fbox{\parbox{0.9\textwidth}{\small\textbf{Status.} This is a working draft produced with AI systems. It has \emph{not}
+been peer reviewed and has not been checked by an independent human expert. The combinatorial and
+probabilistic core and all parameter arithmetic are machine-checked in Lean~4/Mathlib
+(Section~\ref{sec:lean}); the complexity-theoretic wrapper (circuits, $\parP$, Toda's theorem) is not.
+No new circuit lower bound and no separation of complexity classes is claimed.}}
+\end{center}
+
+\begin{abstract}
+Chen, Li and Yang (CCC 2022) showed that if $\MCSP[s]$ on truth tables of length $N=2^n$ has no
+probabilistic circuits of size $2N+O(Ng/\log^2 N)$ with error $\exp(-\Omega(g))$, where $g=s\log s$ and
+$s\le O(n^2/\log^2 n)$, then $\parP\not\subseteq\SIZE[2^{m^c}]$ for some $c>0$. At the largest
+threshold $s=\lfloor n^2/\log_2^2 n\rfloor$ the additive term is $O(N/\log n)$.
+We observe that the same architecture---vertex parities of a high-girth graph applied to a randomly
+relabelled input, plus sampled coordinates for heavy inputs---can be iterated a constant number of
+times, each layer shrinking the length by a polynomial factor $n^{\alpha}$, and finished with a
+polynomial-evaluation hash of negligible cost. For every fixed $\lambda>0$ this gives the threshold
+\[
+2N+O\!\left(N/n^{\alpha_\lambda}\right),\qquad \alpha_\lambda=\frac{4}{3(\lambda+2)},
+\]
+for error $2^{-\lambda n^2/\log_2 n}$; as $\lambda\to0$ the exponent tends to $2/3$.
+We also explain why this kind of hashing cannot be combined with lower bounds proved by
+``local correctness'' arguments to reach the threshold: even with graphs meeting the Moore bound, the
+exponents satisfy $\tfrac{4}{3(\lambda+2)}<\tfrac{2}{\lambda+2}<\tfrac{2}{\lambda}$.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}
+
+\paragraph{Hardness magnification.} Hardness magnification~\cite{CJW20,CHOPRS20} shows that slightly non-trivial lower
+bounds for certain meta-computational problems would imply major separations. For the Minimum
+Circuit Size Problem the sharpest known form in the \emph{linear-size} regime is due to Chen, Li and
+Yang~\cite{CLY22}. Their formal Theorem~4.3 reads, in our notation ($N=2^n$, $g=s\log s$):
+
+\begin{quote}
+\emph{If $\MCSP[s(n)]$, $n\le s(n)\le O(n^2/\log^2 n)$, cannot be computed by probabilistic circuits of
+size $2N+O(Ng/\log^2 N)$ within error $\exp(-\Omega(g))$, then $\parP\not\subseteq\SIZE[2^{m^c}]$ for
+some $c\in(0,1)$.}
+\end{quote}
+
+For $s=\lfloor n^2/\ell^2\rfloor$, $\ell=\log_2 n$, one has $g\approx 2n^2/\ell$ and the additive term is
+$\Theta(N/\ell)=\Theta(N/\log\log N)$. Footnote~11 of~\cite{CLY22} notes that one-sided error
+(perfect completeness) suffices.
+
+\paragraph{Our result.} Write $B=n^2/\ell$ and $s_n=\lfloor n^2/\ell^2\rfloor$.
+
+\begin{theorem}[Main theorem]\label{thm:main}
+Fix $\lambda>0$ and let $\alpha_\lambda=4/(3(\lambda+2))$. Suppose that for every constant $C$ there
+are infinitely many $n$ such that $\MCSP[s_n]$ has no probabilistic circuit (two-sided error allowed)
+of size at most $2N+CN/n^{\alpha_\lambda}$ with error at most $2^{-\lambda B}$ on every input. Then
+there is $c>0$ with $\parP\not\subseteq\SIZE[2^{m^c}]$.
+\end{theorem}
+
+Equivalently: if $\parP\subseteq\SIZE[2^{m^c}]$ for every $c>0$, then for all large $n$ the problem
+$\MCSP[s_n]$ has one-sided-error probabilistic circuits of size $2N+O(N/n^{\alpha_\lambda})$ with
+false-acceptance probability at most $2^{-\lambda B}$.
+
+\paragraph{Comparison.} For every fixed $\lambda$, $n^{\alpha_\lambda}/\ell\to\infty$, so the lower
+bound required by Theorem~\ref{thm:main} is asymptotically \emph{weaker} than the one in~\cite{CLY22}
+at the same threshold (whose error constant is implicit). The source of the improvement is purely
+in the hash: CLY apply one shrinking layer followed by an expander-walk hash whose cost is
+proportional to the output length per remaining input bit, which produces the $O(Ng/\log^2N)$ term. We
+apply $d=O(1/\alpha)$ layers, each shrinking by $q\approx n^{\alpha}$, and finish with a polynomial
+evaluation whose cost is $o(N/n^{\alpha})$. The overall cost is then dominated by the first layer,
+whose overhead is $\Theta(N/q)$ and is governed by the girth requirement. We do not claim the
+POLYLOGTIME-uniformity of~\cite{CLY22} (needed there for other applications); Theorem~\ref{thm:main}
+only uses that every hash coefficient is computable in time $\mathrm{poly}(n)$.
+
+\paragraph{Limits.} Section~\ref{sec:barrier} shows that this kind of hashing cannot be combined with
+lower bounds proved by local-correctness arguments to reach the threshold: the gap between the exponents
+reduces to the classical gap between explicit high-girth graphs and the Moore bound, plus a union-bound
+loss, and it remains positive even for ideal graphs. This is an instance of the locality phenomenon
+of~\cite{CHOPRS20}.
+
+\paragraph{Origin.} The construction was first sketched in a series of AI-generated research notes
+(the note \texttt{threshold.md} of the project archive). This document re-derives it with explicit
+constants, adds the generalisation in $\lambda$, the exponent analysis, independent computational
+checks, and a partial Lean formalization.
+
+\section{Preliminaries}\label{sec:prelim}
+
+Throughout, $n$ is large, $N=2^n$, $\ell=\log_2 n$, $B=n^2/\ell$. Logarithms are base~2.
+A \emph{circuit} has $n$ inputs and fan-in-two gates computing arbitrary Boolean functions of two
+bits; its size is the number of gates, and any node may be the output.
+$\mathrm{tt}(C)\in\{0,1\}^N$ is the truth table. A \emph{probabilistic circuit} of size $S$ is a
+probability distribution over circuits of size at most $S$; it has error $\delta$ if on every input
+it answers incorrectly with probability at most $\delta$, and it is \emph{one-sided} if it accepts every
+positive instance with probability~1.
+
+For $s\ge1$ let $A_s\subseteq\{0,1\}^N$ be the set of truth tables of functions with circuit
+complexity at most $s$; $\MCSP[s]$ is the problem of deciding membership in $A_s$.
+
+\begin{lemma}[Counting]\label{lem:count}
+If $n\le s$ then $\log|A_s|\le s\log s+8s+2\log(s+1)+1$. In particular, for $s=s_n$ and all large
+$n$, $|A_{s_n}|\le 2^{2B}$.
+\end{lemma}
+
+\begin{proof}
+Let $f$ have complexity exactly $s'\le s$ and fix a circuit of size $s'$ for $f$. Minimality implies
+that no two gates compute the same function and no gate computes a literal or a constant (otherwise
+we could redirect its consumers and delete it, absorbing negations into the consumers' gate
+functions). Hence the only automorphism of the circuit that fixes the inputs is the identity, so the
+circuit has exactly $s'!$ distinct gate labellings. Labelled circuits are described by choosing for
+every gate two predecessors among $n+s'$ nodes and one of 16 functions, and an output node, so there
+are at most $(n+s')(16(n+s')^2)^{s'}$ of them. Summing over $s'\le s$ and using $s!\ge(s/e)^s$ and
+$(n+s)^2\le 4s^2$,
+\[
+|A_s|\le (s+1)(2s)\Bigl(\tfrac{16e\cdot 4s^2}{s}\Bigr)^{s}=(s+1)(2s)(64e\,s)^s,
+\]
+and $\log(64e)<7.45$. For $s=s_n\le n^2/\ell^2$ we get $s\log s\le 2B-2(n^2/\ell^2)\log\ell$, so
+$\log|A_{s_n}|\le 2B-(n^2/\ell^2)(2\log\ell-8)+O(\log n)\le 2B$ once $\log\ell\ge5$ and $n$ is large.
+\end{proof}
+
+\section{The hash family}\label{sec:hash}
+
+\begin{theorem}[Hash]\label{thm:hash}
+Fix $\lambda>0$, $\alpha=\alpha_\lambda$. For all large $n$ there is a distribution over linear maps
+$H_v:\F_2^N\to\F_2^{m}$, $m=\lceil(\lambda+3)B\rceil$, described by strings $v$ of length
+$\mathrm{poly}(n)$, such that
+\begin{enumerate}[label=(\roman*)]
+\item every $H_v$ is computed by a circuit of at most $2N+100N/n^{\alpha}$ XOR gates;
+\item for every nonzero $w\in\F_2^N$, $\Pr_v[H_v(w)=0]\le 2^{-(\lambda+2)B}$;
+\item given $v$, an output index $o$ and an input index $x\in\{0,1\}^n$, the coefficient
+$[H_v]_{o,x}$ can be computed in time $\mathrm{poly}(n)$.
+\end{enumerate}
+\end{theorem}
+
+The parameters are
+\[
+h=\lfloor\alpha\ell\rfloor-1,\quad q=2^h,\quad J=n^4,\quad d=\lceil(2+\alpha)/\alpha\rceil+2 .
+\]
+Since $h\ge\alpha\ell-2$ we have $q\ge n^{\alpha}/4$, and $h\ge1$ as soon as $\ell\ge2/\alpha$
+(for $\lambda=128$ this means $\ell\ge195$: the construction is purely asymptotic).
+
+\subsection{Graphs of large girth}
+
+For a prime power $q$ and $k\ge2$, Lazebnik and Ustimenko~\cite{LU95} define a $q$-regular bipartite
+graph $D(k,q)$ on $2q^k$ vertices; points and lines are vectors in $\F_q^k$ with coordinates
+$x_1,x_{11},x_{12},x_{21},x_{22},x'_{22},\allowbreak x_{23},x_{32},\dots$, and adjacency is given by the
+equations (2.1) of~\cite{LUW95}, which are triangular: a point and the first coordinate of a line
+determine the line.
+
+\begin{fact}\label{fact:luw}
+\begin{enumerate}[label=(\alph*)]
+\item\cite{LU95} For odd $k\ge3$, $D(k,q)$ has girth at least $k+5$.
+\item\cite{LUW95} For $k\ge6$ and $2\le r\le t=\lfloor(k+2)/4\rfloor$ the polynomials
+$a_r(x)=\sum_{i=0}^{r}(x_{ii}x'_{r-i,r-i}-x_{i,i+1}x_{r-i,r-i-1})$ (with the conventions of~\cite{LUW95})
+take equal values at the two ends of every edge.
+\end{enumerate}
+\end{fact}
+
+We use $q=2^h$ and $k=4t-1$. In $a_r$ the coordinate $x'_{rr}$ appears linearly with a unit coefficient
+and all other primed coordinates have smaller index, so the \emph{zero slice} $S(k,q)=\{a_2=\dots=a_t=0\}$
+contains exactly $q^{k-t+1}=q^{3t}$ points and $q^{3t}$ lines, and by Fact~\ref{fact:luw}(b) it is a union
+of components: it is $q$-regular with $q^{3t+1}$ edges and girth at least $4t+4$.
+
+\begin{remark}[Characteristic two]
+Fact~\ref{fact:luw}(b) is a polynomial identity in the coordinates. We verified it independently in
+characteristic two (Section~\ref{sec:checks}): on $9{,}000$ random edges for $q\in\{4,8\}$, $k\in\{7,11\}$,
+and by building the full slice for $q=4$, $k=7$ ($4096+4096$ vertices, $4$-regular, girth exactly
+$12=k+5$). A reader who prefers to avoid (b) can use all of $D(k,q)$, for which only (a) is needed;
+then $g\gtrsim u/h$ instead of $\tfrac43u/h$ and every statement below holds with
+$\alpha_\lambda$ replaced by $1/(\lambda+2)$.
+\end{remark}
+
+\subsection{One layer}
+
+Let $M=2^u$ with $n-d\ell\le u\le n$. Put $t=\lfloor(u-h)/(3h)\rfloor$, $k=4t-1$ and let $\Gamma$ be
+the disjoint union of $2^{u-h(3t+1)}$ copies of $S(k,q)$. Then $\Gamma$ has exactly $M$ edges,
+$v_\Gamma=2M/q$ vertices, and girth
+\begin{equation}\label{eq:girth}
+g\ \ge\ 4t+4\ \ge\ \frac{4(u-h)}{3h}\qquad\text{(Lean: \lean{girth\_param\_ge})}.
+\end{equation}
+The random layer $L:\F_2^M\to\F_2^{v_\Gamma+n^2b}$, $b=\lceil 4M/J\rceil$, consists of
+\begin{itemize}
+\item a permutation $\sigma$ of $\{0,1\}^u$ (Section~\ref{sec:perm}), identifying input coordinates with
+edges of $\Gamma$; the first output block is the vector of vertex parities
+$\bigl(\sum_{e\ni z}y_{\sigma^{-1}(e)}\bigr)_{z\in V(\Gamma)}$;
+\item $n^2$ independent \emph{copy groups}: for each group pick $A,B_0\in\F_{2^u}$ uniformly (replace $A=0$ by
+$A=1$) and output the coordinates $y_{Ae_i+B_0}$, $i<b$, where $e_0,e_1,\dots$ is a fixed enumeration of
+$\F_{2^u}$.
+\end{itemize}
+
+\begin{lemma}[Light weights]\label{lem:light}
+If $0<\wt(y)<g$ then the vertex-parity block of $L(y)$ is nonzero, for every $\sigma$.
+\end{lemma}
+\begin{proof}
+$\sigma$ maps the support of $y$ to a nonempty set of fewer than $g$ edges; a nonempty edge set in which
+every vertex has even degree contains a cycle, hence has at least $g$ edges.
+Lean: \lean{vertexParity\_ne\_zero}, built on \lean{not\_isAcyclic\_of\_even\_degree}.
+\end{proof}
+
+\begin{lemma}[Even edge sets]\label{lem:even}
+Let $\Gamma$ have $v$ vertices, $M$ edges, maximum degree $q$ and girth $\ge g$. For $j\ge1$ the number
+of even edge sets of size $j$ is at most $2^j v^{j/g}q^j$. Consequently, if $\sigma$ is a uniformly
+random bijection, then for every $y$ of weight $j$,
+$\Pr[\text{parity block of }L(y)=0]\le (2qv^{1/g}j/M)^j$.
+\end{lemma}
+\begin{proof}
+By Veblen's theorem an even edge set is an edge-disjoint union of $r$ cycles, each of length at
+least $g$, so $r\le j/g$. It is determined by the composition $(\ell_1,\dots,\ell_r)$ of $j$ (at most
+$2^{j-1}$ choices), a start vertex for each cycle (at most $v^r\le v^{j/g}$ choices) and, for every cycle,
+a sequence of $\ell_i$ neighbours (at most $q^{\ell_i}$ choices). The image of a fixed $j$-set under
+a uniform bijection is a uniform $j$-subset of the $M$ edges, and $\binom Mj\ge(M/j)^j$.
+\end{proof}
+
+\begin{lemma}[Heavy weights]\label{lem:heavy}
+If $\wt(y)>J$ then all copy groups of $L(y)$ vanish with probability at most $(1/4+2^{-u})^{n^2}$.
+\end{lemma}
+\begin{proof}
+Before the replacement $A=0\mapsto1$ the positions $Ae_i+B_0$ are pairwise independent and uniform, so
+the number $X$ of positions inside the support has mean $\mu=b\,\wt(y)/M\ge4$ and variance at most
+$\mu$; by Chebyshev $\Pr[X=0]\le1/\mu\le1/4$. The replacement changes the distribution of $(A,B_0)$ by
+at most $2^{-u}$ in total variation, and the groups are independent.
+\end{proof}
+
+\subsection{\texorpdfstring{A fast almost $J$-wise independent permutation}{A fast almost J-wise independent permutation}}\label{sec:perm}
+
+Split $z\in\{0,1\}^u$ as $(L,R)$ with $|L|=a=\lfloor u/2\rfloor$, $|R|=u-a$. A \emph{step} is
+$L'=L\oplus F(R)$, $R'=R\oplus G(L')$, where $F,G$ are given by independent uniformly random polynomials
+of degree $<J$ over $\F_{2^{u-a}}$ (arguments padded, values truncated); they are $J$-wise independent and
+uniform. The permutation $\sigma$ is the composition of $2n$ independent steps. This is the classical
+Feistel construction~\cite{LR88} with bounded independence; more economical almost $k$-wise independent
+permutations are given in~\cite{KNR09}, but the simple version suffices here.
+
+\begin{lemma}\label{lem:feistel}
+For every $j\le J$ and distinct $z_1,\dots,z_j$, the tuple $(\sigma(z_1),\dots,\sigma(z_j))$ is within
+total variation $(2\eta)^n$ of a uniformly random tuple of distinct elements, where
+$\eta=j^2(2^{1-a}+2^{-(u-a)}+2^{-u})$.
+\end{lemma}
+\begin{proof}
+Two steps (four rounds). After the first step, pairs with equal $R$ have distinct $L'$, and pairs with
+distinct $R$ collide in $L'$ with probability $2^{-a}$; if all $L'$ are distinct, $G$ makes the $R'$
+independent and uniform. If the $R'$ are distinct (failure $\le\binom j22^{-(u-a)}$), the second step makes
+$L''$ uniform, and if the $L''$ are distinct (failure $\le\binom j22^{-a}$), $R''$ is uniform and independent.
+So the output is $\eta$-close to uniform on $(\{0,1\}^u)^j$, and the last term of $\eta$ passes to distinct
+tuples. Every realisation is a permutation, so the uniform distribution on injective $j$-tuples is
+stationary for this Markov kernel. The quantity
+$\bar d(P)=\max_{x,x'}\|P(x,\cdot)-P(x',\cdot)\|_{TV}\le2\eta$ is submultiplicative under composition of
+kernels~\cite[Lemma~4.11]{LP17}, which gives $(2\eta)^n$ after $n$ double steps.
+\end{proof}
+
+With $J=n^4$ and $u\ge n-d\ell$ we get $(2\eta)^n\le 2^{-n(u/2-8\ell-4)}\le 2^{-n^2/3}$ for large $n$.
+The description has $O(n\cdot J\cdot u)=O(n^6)$ bits and $\sigma$ is evaluated in time $\mathrm{poly}(n)$.
+
+\subsection{The key inequality}
+
+\begin{lemma}[One layer]\label{lem:layer}
+For large $n$ and every nonzero $y\in\F_2^M$: $\Pr[L(y)=0]\le 2^{-(\lambda+2)B-n+1}$.
+\end{lemma}
+\begin{proof}
+Let $j=\wt(y)$. If $j<g$ use Lemma~\ref{lem:light}; if $j>J$ use Lemma~\ref{lem:heavy}, which gives
+$2^{-1.9n^2}$. Otherwise Lemmas~\ref{lem:even} and~\ref{lem:feistel} give
+$\Pr\le(2qv^{1/g}j/M)^j+2^{-n^2/3}$. Here $\log v=u+1-h$, so by~\eqref{eq:girth}
+$\log v/g\le 3h(u+1)/(4(u-h))\le h$; also $h<\ell$ and $\log j\le4\ell$. Hence
+\[
+\log\frac{2qv^{1/g}j}{M}\le 1+2h+4\ell-u\le 7\ell-u,
+\]
+and since $j\ge g$ the first term is at most $2^{-(u-7\ell)g}$. Lean lemma \lean{layer\_exponent}
+states: if $\alpha=4/(3(\lambda+2))$, $0<h\le\alpha\ell-1$, $k\ge7$, $u\ge n-(k-7)\ell$, $n\ge k\ell$,
+\[
+(\lambda+2)n\ \ge\ \alpha\bigl(2k(\lambda+2)+1\bigr)\ell^2
+\qquad\text{and}\qquad g\ge\frac{4(u-h)}{3h},
+\]
+then $(u-7\ell)g\ge(\lambda+2)n^2/\ell+n$. We apply it with $k=d+7$; the side condition holds for large
+$n$ because its right-hand side is $O(\ell^2)$. Together with $2^{-n^2/3}\le2^{-(\lambda+2)B-n}$ this
+proves the lemma.
+\end{proof}
+
+The heart of \lean{layer\_exponent} is the identity (with $\alpha(\lambda+2)=4/3$)
+\[
+4(n-k\ell)^2\ell-\bigl((\lambda+2)n^2+n\ell\bigr)\cdot3(\alpha\ell-1)
+=3n\bigl((\lambda+2)n-\alpha(2k(\lambda+2)+1)\ell^2\bigr)+4k^2\ell^3+3n\ell ,
+\]
+which explains where $\alpha_\lambda=4/(3(\lambda+2))$ comes from: the girth is $\approx\frac43 u/h$, each
+edge of a short cycle ``costs'' $\approx u\approx n$ bits of probability, and we need
+$(\lambda+2)B=(\lambda+2)n^2/\ell$ bits in total.
+
+\subsection{The final layer}
+
+Let $K=\F_{2^m}$. For $z\in K$ the map $P_z:\F_2^{M'}\to K$, $y\mapsto\sum_j y_jz^j$, is $\F_2$-linear.
+
+\begin{lemma}[Lean: \lean{card\_finalLayer\_zero\_le}]\label{lem:final}
+For nonzero $y$, at most $M'-1$ elements $z\in K$ satisfy $P_z(y)=0$.
+\end{lemma}
+
+Each of the $m$ output bits is an XOR of at most $M'$ inputs, so $P_z$ costs at most $mM'$ gates.
+
+\subsection{Assembly}
+
+Set $M_0=N$. Layer $i$ ($0\le i<d$) acts on $\F_2^{M_i}$; its output has length
+$v_i+n^2b_i\le 2M_i/q+4M_i/n^2+n^2\le3M_i/q$ and is padded with zeros to the next power of two
+$M_{i+1}$, so $2M_i/q\le M_{i+1}\le 6M_i/q$ and $u_{i+1}\ge u_i-\ell$; thus $u_i\ge n-d\ell$ throughout.
+Finally apply $P_z$ with $M'=M_d$. All randomness is independent across layers.
+
+\begin{proof}[Proof of Theorem~\ref{thm:hash}]
+\emph{(ii)} Failure probabilities of independent linear layers add (Lean lemma
+\lean{card\_comp\_zero\_le}). Hence, by Lemmas~\ref{lem:layer} and~\ref{lem:final},
+\[
+\Pr[H(w)=0]\le d\cdot2^{-(\lambda+2)B-n+1}+\frac{M_d}{2^m}\le(2d+1)\,2^{-(\lambda+2)B-n}\le2^{-(\lambda+2)B},
+\]
+using $M_d\le N$ and $m\ge(\lambda+3)B\ge(\lambda+2)B+2n$.
+
+\emph{(i)} A vertex of degree $q$ costs $q-1$ XORs, so layer $i$ costs $v_i(q-1)\le2M_i$; copies and
+padding are free. With $\rho=6/q\le1/2$, Lean lemma \lean{gate\_sum\_le} gives
+$\sum_i2M_i\le2N+4\rho N=2N+24N/q$. The final layer costs
+$mM_d\le(\lambda+4)n^2(6/q)^dN\le N/q$ for large $n$, because $q^{d-1}\ge n^{\alpha(d-1)}4^{1-d}$ and
+$\alpha(d-1)>2$. Since $q\ge n^\alpha/4$ the total is at most $2N+100N/n^\alpha$.
+
+\emph{(iii)} Each coordinate of layer $i$ feeds at most $2+n^2$ coordinates of layer $i+1$: the two
+endpoints of its edge, and at most one position per copy group (solve $Ae_i+B_0=c$). Endpoints are
+computed from the edge number by the triangular LUW equations and the slice coordinates, all in
+$\mathrm{poly}(n)$ time. The coefficient $[H_v]_{o,x}$ is the parity, over the at most $(2+n^2)^d$
+paths from $x$ to a final position $j$, of bit $o$ of $z^j$.
+\end{proof}
+
+\section{Magnification}\label{sec:magn}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Assume $\parP\subseteq\SIZE[2^{m^c}]$ for every $c>0$. Consider the language
+\[
+Q=\bigl\{\langle1^n,v,y\rangle:\ \exists\text{ circuit }C\text{ with }\le s_n\text{ gates and }
+H_v(\mathrm{tt}(C))=y\bigr\},
+\]
+where $H_v$ is defined through the polynomial-time coefficient algorithm of Theorem~\ref{thm:hash}(iii)
+for every string $v$. A witness is $C$ (length $\mathrm{poly}(n)$); verifying it means checking
+$y_o=\bigoplus_{x\in\{0,1\}^n}C(x)[H_v]_{o,x}$ for $o\le m$, a polynomial number of $\parP$ predicates,
+which is in $\mathrm P^{\parP}=\parP$~\cite{PZ83}. So $Q\in\mathrm{NP}^{\parP}$, and by Toda's
+theorem~\cite{Toda91} $\mathrm{NP}^{\parP}\subseteq\mathrm{BP}\cdot\parP\subseteq\parP/\mathrm{poly}$.
+Hence there are $Q'\in\parP$ and advice of polynomial length such that $Q$ is decided by $Q'$ with the
+advice. Instances of $Q'$, advice included, have length at most $n^{D}$ for a constant $D$; applying the
+assumption to $Q'$ with $c=1/(2D)$ and hard-wiring the advice and $v$ yields, for every $v$, a circuit $R_v$ of size at most
+$2^{\sqrt n}$ deciding $y\in H_v(A_{s_n})$.
+
+The probabilistic circuit samples $v$, computes $y=H_v(x)$ (at most $2N+100N/n^{\alpha}$ gates) and
+outputs $R_v(y)$ (at most $2^{\sqrt n}=o(N/n^\alpha)$ gates). If $x\in A_{s_n}$ it always accepts. If
+$x\notin A_{s_n}$, then by Lean lemma \lean{card\_collision\_le}, Theorem~\ref{thm:hash}(ii) and
+Lemma~\ref{lem:count},
+\[
+\Pr_v[\exists a\in A_{s_n}:H_v(x)=H_v(a)]\le|A_{s_n}|\cdot2^{-(\lambda+2)B}\le2^{-\lambda B}.
+\]
+This contradicts the hypothesis of Theorem~\ref{thm:main} for $C=101$ and all large $n$.
+\end{proof}
+
+\begin{remark}[Smaller thresholds]
+For $n\le s\le s_n$ the same proof goes through with $2B$ replaced by $L_s=\log|A_s|$. The girth
+requirement becomes $g\gtrsim(L_s+\log(1/\delta))/n$, so $q$ can be taken as large as
+$2^{\Theta(n^2/(L_s+\log(1/\delta)))}$, until the copy groups (overhead $\approx N\cdot n^2/J$) dominate.
+Taking $J=n^{C}$ keeps the description polynomial, so for $s\le n^{2-\varepsilon}$ the threshold becomes
+$2N+O(N/n^{C'})$ for any constant $C'$. We state this only as a remark.
+\end{remark}
+
+\section{Why girth-based arguments cannot cross the threshold}\label{sec:barrier}
+
+\paragraph{The architecture needs girth.} In a graph-parity layer, fix $y$ of weight $j$. If $\Gamma$
+contains a cycle of length $j$, a uniformly random relabelling maps the support of $y$ onto it with
+probability at least $\binom Mj^{-1}\ge2^{-uj}$. To reach failure probability $2^{-(\lambda+2)B}$ the girth
+must therefore be at least about $(\lambda+2)B/u\approx(\lambda+2)n/\ell$. By the Moore bound a graph of
+minimum degree $q$ and girth $g$ has at least $(q-1)^{\lfloor (g-1)/2\rfloor}$ vertices, so
+$q\le n^{2/(\lambda+2)+o(1)}$, and the overhead of the first layer is at least
+$N/n^{2/(\lambda+2)+o(1)}$. Explicit graphs (LUW) give $\frac43$ instead of $2$ in the girth, which is
+where $\alpha_\lambda=4/(3(\lambda+2))$ comes from.
+
+\paragraph{The matching lower-bound technique.} The project notes (\texttt{rigidity.md}) claim an
+unconditional bound: every probabilistic circuit for $\MCSP[s_n]$ with error $2^{-\lambda B}$ has size
+$2N+\Omega(N/n^{2/\lambda})$. The argument uses correctness on all inputs within Hamming radius
+$\approx\lambda n/\ell$ of the positive instances, where the error budget allows a union bound, followed by
+the Moore bound. \textbf{We have not verified this claim.} Granting it, the exponents compare as follows
+(Lean: \lean{barrier\_luw\_lt\_moore}, \lean{barrier\_moore\_lt\_lower}, \lean{barrier\_gap}):
+\[
+\underbrace{\tfrac{4}{3(\lambda+2)}}_{\text{threshold (LUW)}}\ <\
+\underbrace{\tfrac{2}{\lambda+2}}_{\text{threshold (ideal graphs)}}\ <\
+\underbrace{\tfrac{2}{\lambda}}_{\text{lower bound}},\qquad
+\tfrac2\lambda-\tfrac4{3(\lambda+2)}=\tfrac{2\lambda+12}{3\lambda(\lambda+2)} .
+\]
+A larger exponent means a smaller additive term, so the claimed lower bound always stays strictly
+below the magnification threshold. This holds even if graphs meeting the Moore bound were available,
+and for every $\lambda>0$.
+
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+$\lambda$ & claimed lower bound & threshold, ideal graphs & threshold, LUW graphs\\
+\midrule
+$1$ & $N/n^{2}$ & $N/n^{2/3}$ & $N/n^{4/9}$\\
+$8$ & $N/n^{1/4}$ & $N/n^{1/5}$ & $N/n^{2/15}$\\
+$128$ & $N/n^{1/64}$ & $N/n^{1/65}$ & $N/n^{2/195}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For $\lambda=128$ the remaining gap is the factor $n^{67/12480}$ (Lean: \lean{barrier\_128}). It comes
+from two sources: the explicit-girth constant ($\frac43$ versus $2$) and the term $+2$, which reflects
+the union bound over the $2^{2B}$ positive instances. Neither can be removed by improving the hash
+alone. Removing the $+2$ would need a bound on the number of positive instances near an arbitrary
+negative one, and even then the two sides would only meet at the same order, not cross.
+
+\paragraph{Interpretation.} After hashing, everything that remains is deciding $y\in H_v(A_{s_n})$ for
+$y\in\{0,1\}^{m}$, $m=\Theta(n^2/\ell)$, within $o(N/n^\alpha)=2^{(1-o(1))n}$ gates. Any lower bound for
+$\MCSP[s_n]$ above the threshold therefore implies a lower bound for this compressed problem, which is
+essentially the conclusion of Theorem~\ref{thm:main}. This is the familiar shape of the locality
+barrier~\cite{CHOPRS20}: a technique that only uses local correctness and the error budget applies
+equally to circuits that use the hash plus a small oracle gate, and such circuits exist at the
+threshold.
+
+\section{Formalization in Lean~4}\label{sec:lean}
+
+The directory \texttt{lean/} contains a Lake project pinned to Lean \texttt{v4.33.1} and Mathlib
+commit \texttt{0df444a3}. It builds with no \texttt{sorry}; \texttt{\#print axioms} reports only
+\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}. Probabilities are expressed by counting
+over a finite seed space.
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.38\textwidth}p{0.55\textwidth}@{}}
+\toprule
+Lean declaration & Statement\\
+\midrule
+\lean{not\_isAcyclic\_of\_even\_degree} & A nonempty graph with all degrees even has a cycle.\\
+\lean{egirth\_le\_card\_edges\_of\_even} & If $H\le G$ is nonempty with even degrees, then $\mathrm{girth}(G)\le|E(H)|$.\\
+\lean{vertexParity\_ne\_zero} & Lemma~\ref{lem:light}: a nonempty set of $<g$ edges has a nonzero vertex-parity vector.\\
+\lean{card\_collision\_le} & Union bound: $\Pr[H x\in H(A)]\le|A|\max_{w\ne0}\Pr[Hw=0]$ for additive $H$, $x\notin A$.\\
+\lean{card\_comp\_zero\_le} & Failure probabilities of two independently seeded additive layers add.\\
+\lean{card\_finalLayer\_zero\_le} & Lemma~\ref{lem:final} (root bound) over any field $K\supseteq\F_2$.\\
+\lean{girth\_param\_ge} & Inequality~\eqref{eq:girth}.\\
+\lean{layer\_exponent} & The key inequality of Lemma~\ref{lem:layer}, with explicit side conditions, plus a concrete instance showing the hypotheses are satisfiable.\\
+\lean{gate\_sum\_le} & $\sum_{i<d}2M_i\le2M_0+4\rho M_0$ when $M_{i+1}\le\rho M_i$, $\rho\le1/2$.\\
+\lean{barrier\_*} & The exponent inequalities and the gap formula of Section~\ref{sec:barrier}.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Not formalized.} Lemma~\ref{lem:count} (circuit counting); Fact~\ref{fact:luw} and the
+slice construction; Lemma~\ref{lem:even} (Veblen decomposition and counting); Lemmas~\ref{lem:heavy}
+and~\ref{lem:feistel} (Chebyshev, Feistel rounds, mixing); the gate-level circuit model; and all of
+Section~\ref{sec:magn} ($\parP$, Toda's theorem, non-uniform advice). Mathlib currently lacks a usable
+theory of Boolean circuits and counting complexity classes, so formalizing the main theorem end to end
+would be a substantial separate project.
+
+\section{Computational checks}\label{sec:checks}
+
+The directory \texttt{scripts/} contains:
+\begin{itemize}
+\item \texttt{luw\_char2.py}: an independent implementation of $D(k,q)$ over $\F_{2^h}$. It checks the
+invariants on $9{,}000$ random edges ($q\in\{4,8\}$, $k\in\{7,11\}$), builds the zero slice for
+$q=4$, $k=7$, confirms $4096$ points, $4096$ lines, $4$-regularity, and computes girth $12$ by breadth-first
+search from all $8192$ vertices.
+\item \texttt{exponents.py}: evaluates the left- and right-hand sides of the key inequality with exact
+rounding of $h$ and $t$ for $\log_2n\in\{20,40,80,200,400\}$ and several $\lambda$, confirming the margin and
+the asymptotic regime ($h\ge1$ only for $\ell\ge2/\alpha$).
+\end{itemize}
+
+\section*{Acknowledgements and authorship}
+The proof was developed by the AI systems \textbf{Claude} (Anthropic) and \textbf{ChatGPT Astra 6.3}.
+It builds on~\cite{CLY22,FLY22,LU95,LUW95}. All errors are ours; independent verification is
+needed before any use of these results.
+
+\begin{thebibliography}{99}
+\bibitem{CLY22} L.~Chen, J.~Li, T.~Yang. Extremely efficient constructions of hash functions, with
+applications to hardness magnification and PRFs. \emph{CCC 2022}, LIPIcs 234, 23:1--23:37.
+\bibitem{FLY22} Z.~Fan, J.~Li, T.~Yang. The exact complexity of pseudorandom functions and tight barriers
+to lower bound proofs. \emph{STOC 2022}.
+\bibitem{CHOPRS20} L.~Chen, S.~Hirahara, I.~C.~Oliveira, J.~Pich, N.~Rajgopal, R.~Santhanam. Beyond natural
+proofs: hardness magnification and locality. \emph{ITCS 2020}; \emph{J.~ACM} 2022.
+\bibitem{CJW20} L.~Chen, C.~Jin, R.~Williams. Sharp threshold results for computational complexity.
+\emph{STOC 2020}.
+\bibitem{LU95} F.~Lazebnik, V.~A.~Ustimenko. Explicit construction of graphs with an arbitrary large girth
+and of large size. \emph{Discrete Appl. Math.} 60 (1995) 275--284.
+\bibitem{LUW95} F.~Lazebnik, V.~A.~Ustimenko, A.~J.~Woldar. A new series of dense graphs of high girth.
+\emph{Bull. AMS} 32 (1995) 73--79. arXiv:math/9501231.
+\bibitem{Toda91} S.~Toda. PP is as hard as the polynomial-time hierarchy. \emph{SIAM J. Comput.} 20 (1991)
+865--877.
+\bibitem{PZ83} C.~H.~Papadimitriou, S.~K.~Zachos. Two remarks on the power of counting. \emph{6th GI
+Conference on Theoretical Computer Science}, LNCS 145 (1983) 269--276.
+\bibitem{LR88} M.~Luby, C.~Rackoff. How to construct pseudorandom permutations from pseudorandom
+functions. \emph{SIAM J. Comput.} 17 (1988) 373--386.
+\bibitem{KNR09} E.~Kaplan, M.~Naor, O.~Reingold. Derandomized constructions of $k$-wise (almost) independent
+permutations. \emph{Algorithmica} 55 (2009) 113--133.
+\bibitem{LP17} D.~A.~Levin, Y.~Peres. \emph{Markov Chains and Mixing Times}, 2nd ed., AMS 2017.
+\end{thebibliography}
+
+\end{document}
