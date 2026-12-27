@@ -1,0 +1,72 @@
+== streaming-membership/tests/check.py ==
+n=   32 t=   3 bulk_factor=0.606770833
+n=   64 t=   5 bulk_factor=0.521289062
+n=  128 t=   9 bulk_factor=0.460862901
+n=  256 t=  16 bulk_factor=0.425045013
+n=  512 t=  28 bulk_factor=0.403507096
+n= 1024 t=  51 bulk_factor=0.389302048
+n= 4096 t= 170 bulk_factor=0.375504003
+n=16384 t= 585 bulk_factor=0.370469896
+{'enumerated_words': 70160, 'permutations': 40320, 'false_keys': 3490, 'singleton_prefixes': 36, 'branch_prefixes': 42, 'reject': 55400, 'accept': 48, 'residual_epochs': 6}
+
+== streaming-membership/tests/sizes.py ==
+     n    F   last residual    G/(t*N)     A_bound/(QSN) log2beta_bound
+    64  128     64     True 0.521289062 25.130301103      9.0
+   128  128    128     True 0.460862901 0.504113939    -16.0
+   129  153      8     True 0.470560074 0.510211289    -15.0
+   255  129    128     True 0.428244019 0.436026031    -74.5
+   256  128    256     True 0.425045013 0.432857543    -75.0
+   257  159      2     True 0.431850706 0.435772248    -74.0
+   511  129    128     True 0.403507096 0.407405717   -197.5
+   512  128    512     True 0.403507096 0.407413346   -198.0
+   513  129    512     True 0.407086639 0.409043579   -197.0
+  1024  128   1024     True 0.389302048 0.391255173   -449.0
+  2048  128   2048     True 0.380701429 0.381677992   -956.0
+  4096  128   4096     True 0.375504003 0.375992284  -1975.0
+  8192  128   8192     True 0.372338911 0.372583052  -4018.0
+ 16384  128  16384     True 0.370469896 0.370591967  -8109.0
+
+== streaming-membership/tests/prior.py ==
+{'graph_cases': 65224, 'forest': 1416, 'impossible': 41904, 'cycle_but_safe': 21904, 'false_survivors': 230, 'dead_marked': 10, 'full_inputs': 140288, 'regular_last_no': 1736, 'regular_yes': 112, 'languages': 20, 'rare_last_no': 34422, 'rare_yes': 138, 'checked_large_n': 6, 'backup_schedules': 3240}
+
+== mcsp-width/tests/check.py ==
+Block entropy and lists, nonempty cases: 400
+Alternating formulas: arities 2 through 8, exactly two permutations per table
+Pairwise uniform addresses and polynomial signs: 204 nonempty masks
+Systematic control: 256 words, 1280 corruptions, one simple excluded word
+Circuit partitions and shifts: 2359
+All finite checks passed. No asymptotic claim follows from testing alone.
+
+== mcsp-width/tests/check_segments.py ==
+Nondeterministic graphs: 120. Spliced words checked: 7226
+
+== mcsp-width/tests/check_rectangles.py ==
+Walsh: 15232 pairs/cuts; 1000 variable-partition covers, max multiplicity 4
+Chains n=6, d=3: 90 functions; 4005 pair checks
+Chains n=8, d=4: 5040 functions; 3000 pair checks
+Walk Z_2^2: lambda=0.750000; 16 sign matrices and 250 products
+Walk Z_4^2: lambda=0.801777; 160 sign matrices and 250 products
+Walk Z_8^2: lambda=0.851441; 160 sign matrices and 250 products
+Packed 6x3x5: 187 gates, 256 addresses
+Packed 16x5x7: 925 gates, 1024 addresses
+Parameter budgets: 23 large integer cases (without building huge circuits)
+All rectangle checks passed.
+
+== mcsp-width/tests/check_schedule.py ==
+Coloring lemma: 120 small schedules, 18 larger schedules
+Affine maps: all 1344 bijections on F_2^3, each ordered image 24 times
+Two copies: 1344 classified examples, 36404 injective crossed pairs
+Adaptive paths: 34272 agreement checks with anchor and two overlap lists
+All schedule checks passed.
+
+== randomized-mcsp/tests/check_xor.py ==
+{'networks': 745, 'with internal reuse': 288, 'nontrivial kernel': 551, 'direct query': 506, 'masks': 41895}
+
+== randomized-mcsp/tests/verify.py ==
+Exhaustive stage {'periods': 600, 'circuits': 6000, 'with_oracles': 0, 'adaptive': 0, 'cuts': 3000, 'initial_and': 7380, 'anchors': 48000, 'tails': 0}
+All stages {'periods': 700, 'circuits': 6489, 'with_oracles': 386, 'adaptive': 88, 'cuts': 3571, 'initial_and': 8295, 'anchors': 68224, 'tails': 212, 'pair_identity': 199251, 'pair_packing': 31988, 'changed_transcript': 14513}
+
+== randomized-mcsp/tests/check_spectrum.py ==
+Exact toy spectrum: 256 characters, 8 evaluations at -1/2, other minimum -103/254 certified gap at least 8/127
+
+All selected finite checks passed.

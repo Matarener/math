@@ -1,0 +1,2 @@
+# NumPy is used only by mcsp-width/tests/check_rectangles.py.
+numpy==2.2.6
