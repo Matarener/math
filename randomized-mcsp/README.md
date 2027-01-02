@@ -4,6 +4,10 @@
 
 [Overview](../README.md) · [Tests](tests/) · [Verification log](../results/verification.txt) · [CC BY 4.0](../LICENSE-CC-BY-4.0.txt)
 
+**Lean companion · 2 January 2027** — [Guide and verification](lean/README.md) · [PDF](lean/guide.pdf) · [LaTeX](lean/guide.tex) · [Theorem catalogue](lean/topics/README.md)
+
+The companion checks finite reductions with explicit hypotheses. See [remaining obligations](lean/README.md#what-remains-open) for the construction and asymptotic steps still to be formalized. The original draft below remains a proposal for review.
+
 ## 1. Statement and status
 
 Let $N=2^n$, $\ell=\log_2 n$ and let $A$ be the truth tables of functions on $n$ variables computed with at most $s$ gates. Use all binary Boolean gates, arbitrary fan-out, constants and free inversions both inside the definition of $A$ and in the circuit deciding membership. Draw a deterministic circuit from a distribution supported on circuits of size at most $S_0$. On **each fixed input** the probability of the wrong membership bit is at most $\delta=2^{-\lambda n^2/\ell}$. Both false positives and false negatives are allowed.

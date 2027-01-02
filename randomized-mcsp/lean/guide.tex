@@ -1,0 +1,214 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,left=0.87in,right=0.87in,top=0.94in,bottom=0.90in,headheight=25pt,headsep=18pt,footskip=32pt]{geometry}
+\usepackage{amsmath,amssymb,xcolor,lmodern,fancyhdr}
+\usepackage{hyperref}
+\definecolor{navy}{HTML}{122B47}
+\definecolor{sea}{HTML}{006966}
+\definecolor{blue}{HTML}{155380}
+\definecolor{slate}{HTML}{445B6E}
+\definecolor{line}{HTML}{BBCECF}
+\definecolor{paper}{HTML}{EAF4F2}
+\hypersetup{pdftitle={Randomized sparse MCSP | A guide to the Lean proofs},pdfauthor={Matarener},
+  pdfsubject={Finite reductions, sampling and adaptive queries},
+  pdfdisplaydoctitle=true,colorlinks=true,urlcolor=blue,linkcolor=sea,bookmarksopen=true}
+\newcommand{\repo}{https://github.com/Matarener/math/blob/main/randomized-mcsp/lean}
+\newcommand{\draft}{https://github.com/Matarener/math/blob/496ccec6f440fea5f3f91f9c74ec4060294133c5/randomized-mcsp/README.md}
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\sffamily\small\color{navy}\textbf{MATARENER}\hspace{9pt}\textcolor{sea}{/}\hspace{9pt}Randomized sparse MCSP}
+\fancyhead[R]{\sffamily\small\color{slate}\hyperlink{map}{Topic map}}
+\fancyfoot[L]{\sffamily\footnotesize\color{slate}Lean 4.24.0\hspace{8pt}\textcolor{sea}{/}\hspace{8pt}Finite proofs and open assumptions}
+\fancyfoot[R]{\sffamily\bfseries\color{navy}\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{1.2em}
+\linespread{1.10}\raggedbottom
+\newcommand{\labeltext}[1]{{\sffamily\bfseries\small\color{sea}#1\par}}
+\newcommand{\heading}[1]{{\sffamily\bfseries\fontsize{23}{26}\selectfont\color{navy}#1\par}\vspace{4pt}}
+\newcommand{\subh}[1]{\par\vspace{5pt}{\sffamily\bfseries\large\color{sea}#1\par}\nobreak}
+\newcommand{\unit}[3]{\clearpage\pdfbookmark[1]{#3}{unit#1}\labeltext{#2}\heading{#3}}
+\newcommand{\src}[2]{\href{\repo/MCSPAudit/#1.lean}{\texttt{#2}}}
+\newcommand{\notelink}[2]{\href{\repo/notes/#1.md}{#2}}
+\newcommand{\callout}[1]{\par\medskip\begingroup\setlength{\fboxsep}{12pt}\colorbox{paper}{\parbox{\dimexpr\linewidth-24pt\relax}{\sffamily\color{navy}#1}}\par\endgroup}
+\newcommand{\topicline}[4]{\noindent\makebox[28pt][l]{\color{sea}\textbf{#1}}\makebox[296pt][l]{\hyperlink{t#1}{#2}}\makebox[60pt][r]{#3}\makebox[72pt][r]{#4}\par}
+\newcommand{\entry}[4]{\noindent\makebox[25pt][l]{\sffamily\fontsize{8.1}{9}\selectfont\color{slate}#1}\href{\repo/MCSPAudit/#3.lean\#L#4}{\texttt{#2}}\par}
+\newcommand{\topicpage}[9]{%
+\clearpage
+\ifnum#6=1\relax\hypertarget{t#1}{}\pdfbookmark[1]{#1. #2}{topic#1}\fi
+\setlength{\parskip}{0pt}\normalsize
+\labeltext{TOPIC #1\hfill #4 MODULES \quad #5 THEOREMS \quad #6 / #7}
+\vspace{9pt}{\sffamily\bfseries\fontsize{19}{22}\selectfont\color{navy}#2\par}
+\vspace{6pt}\begin{minipage}[t][40pt][t]{\linewidth}\small #8\par\end{minipage}\par
+{\sffamily\small\color{slate}Paper sections #3\hfill\href{\repo/topics/#9.md}{Read all types and hypotheses}\par}
+\vspace{6pt}{\color{line}\hrule}\vspace{10pt}
+\fontsize{9.2}{14.4}\selectfont}
+\begin{document}
+\color{navy}
+\thispagestyle{empty}
+\pdfbookmark[1]{Guide to the Lean proofs}{start}
+\labeltext{MATARENER \hfill RESEARCH SOFTWARE \quad / \quad JANUARY 2027}
+\vspace{6pt}{\color{sea}\hrule height 1.7pt}
+\vspace{49pt}
+{\sffamily\bfseries\fontsize{36}{40}\selectfont Randomized sparse MCSP\par}
+{\sffamily\fontsize{24}{30}\selectfont\color{sea}A guide to the Lean proofs\par}
+\vspace{22pt}
+{\large A finite reduction for two-sided error, with formal proofs of the packing, spectral and XOR estimates and extensions to adaptive oracle queries.\par}
+\vspace{26pt}
+{\sffamily\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+{\fontsize{27}{30}\selectfont\bfseries 1,176} & {\fontsize{27}{30}\selectfont\bfseries 258} & {\fontsize{27}{30}\selectfont\bfseries 15}\\[6pt]
+named theorems & source modules & research topics
+\end{tabular*}\par}
+\vspace{33pt}
+\callout{\textbf{Scope of the verification.} Lean checks the finite implications with their stated hypotheses. Deriving all inputs for a growing family of MCSP instances remains open in this development. The full asymptotic claim in the paper is a research proposal.}
+\vfill
+{\sffamily\color{slate}
+\href{\draft}{Research draft at revision 496ccec}\hfill \href{\repo/README.md}{Source and build instructions}\par
+\hyperlink{map}{Browse the topic map}\hfill \href{\repo/theorems.tsv}{Search the theorem index}\par}
+\vspace{8pt}{\color{line}\hrule}
+{\footnotesize\color{slate}Matarener. Developed with AI assistance. Code under MIT. Documentation under CC BY 4.0. Independent review is welcome.\par}
+
+\clearpage
+\hypertarget{map}{}\pdfbookmark[1]{Topic map}{topicmap}
+\labeltext{READING GUIDE}\heading{Topic map}
+Choose a topic to open its catalogue. Every theorem name there links to the proof in GitHub. Each topic also links to a page of types printed by Lean. The four-digit identifiers follow the order of this edition.
+
+\begingroup\sffamily\small\setlength{\parskip}{6pt}
+{\bfseries\color{slate}\makebox[324pt][l]{TOPIC}\makebox[60pt][r]{MODULES}\makebox[72pt][r]{THEOREMS}\par}
+{\color{line}\hrule}
+\input{contents.tex}
+{\color{line}\hrule}
+\endgroup
+\subh{Three starting points}
+\textbf{For the finite size bound}, read \hyperlink{t06}{0481} and \hyperlink{t11}{0889}. The first starts with a binary circuit and an admissible sample. The second brings in the sampling and error hypotheses.
+
+\textbf{For the code}, start with \hyperlink{t08}{0659}. To see which geometric inputs it still requires, continue to \hyperlink{t09}{0726} and \hyperlink{t10}{0820}.
+
+\textbf{For oracle extensions}, read \hyperlink{t12}{0956} before the rank, refund and anchor estimates. The final three topics extend the scope of Section 11.
+\vfill
+{\small\color{slate}The catalogue counts explicit named theorem declarations, including supporting lemmas and finite examples. Two modules supply definitions alone. Section numbers refer to the linked draft.}
+
+\unit{1}{RESEARCH QUESTION}{What the finite bound says}
+A Boolean function on $n$ variables has a truth table of length $N=2^n$. The minimum circuit size problem (MCSP) asks whether an \emph{inner} circuit of at most $s$ binary gates computes that function. The \emph{outer} circuit takes the $N$ table bits and returns a membership bit. All binary truth functions are permitted, with free signs and fanout.
+\subh{The proposed asymptotic statement}
+Let $\ell=\log_2 n$. A randomized recognizer is a distribution on deterministic circuits of size at most $S_0$. For each fixed input, both kinds of error count towards the bound $\delta=2^{-\lambda n^2/\ell}$. The \href{\draft}{draft} proposes
+\[
+ S_0\ \ge\ 2N+\Omega_{\lambda}\!\left(N/n^{2/\lambda}\right).
+\]
+The first regime has $s=\lfloor n^2/\ell^2\rfloor$ and fixed $\lambda>2$. The second has $s=\lfloor n^2/\ell\rfloor$ and fixed $\lambda>16$. The second regime requires the additional counting argument of Section 10. At $\lambda=128$ the additive exponent is $1/64$. The bound is linear in $N$.
+\subh{What the proof library supplies}
+\src{AboveTwo}{Audit.X7.source\_above\_two} starts with arbitrary binary gates. A live normalized circuit, data for the two couplings, short-period witnesses, a coverage hypothesis and a strict arithmetic test allow the proof to exclude sizes at most $2N+t$. Here $N$ is the number of listed input coordinates.
+
+\src{SAMain}{Audit.Sampling.gain} relates this mechanism to an error law on circuits. Given a suitable source, encoder, inner cost budget and the remaining side conditions, the conclusion is the strict finite inequality $2N+t<S$, where $S$ bounds the size of each supported realization.
+\callout{\textbf{How to read a type.} Follow the link for 0889. Each premise preceding the final implication needs evidence. A theorem can depend only on ordinary logical axioms and still require a substantial mathematical construction as input.}
+
+\unit{2}{TOPICS 01 TO 05}{From a circuit to a cost bound}
+\subh{Count a physical instruction once}
+The program model permits repeated pins, overwrites and shared signals. Normalization and pruning preserve the answer. The proof assigns charges to concrete register instructions before combining inequalities. In the marked forest, each realized chain uses a prefix of a fixed sequence of slots. The \src{Register}{distinct\_charges} lemma handles reuse. The \notelink{LEDGER}{proof ledger} explains the bookkeeping.
+\subh{First coupling}
+Draw two sample positions independently with replacement. For equal-answer endpoints the packing lemma supplies two families of moves, disjoint in their effects within each family. Their losses are charged against a weighted wire count. Write $S$ for the live gate count, $p$ for the patch length, $R$ for the local radius and $b$ for an integer with $|A_*|<2^{b+1}$ for the dictionary $A_*$. Put
+\[
+ K=2\left(\left\lfloor N/(R+1)\right\rfloor+p+b+
+              \left\lfloor\sqrt{2Sb}\right\rfloor\right),\qquad
+ \tau=S+1+2K-2N .
+\]
+Under the sample assumptions, \src{Section3}{expectation} proves $\tau\ge0$ and $2\mathbb E L\le\tau$. Lean clears denominators and works with finite sums. Multiplicity is part of the sample.
+\subh{Second coupling and repairs}
+A spectral inequality and moment bounds control the cost $U$ of guessed literal errors. In the \notelink{REPAIRS}{repair notation}, with $U=\mathbb E U_X$, the formal bounds are
+\[
+ M_X\le H+J+2U_X,\quad
+ \mathbb E C_X\le H+1+6U,\quad J\le 4\mathbb E L+8U.
+\]
+Here $M_X$ counts marks and $C_X$ counts comparisons. $H$ and $J$ are the cut and first-AND counts defined in the repair argument. The last bound implies $J\le 2\tau+8U$. The constants 6 and 8 improve the corresponding 9 and 16 in the draft. The hypotheses include uniformity and coverage of the required coordinate projections.
+
+\unit{3}{TOPICS 06 AND 11}{One realization for both tests}
+\subh{Choose the tests first}
+A circuit that has small error on each input may be wrong somewhere for every random seed. In \src{SAMain}{before\_coins}, the sample list $\Omega$, dictionary and test list are chosen before the seed list. The tests cover a local neighborhood of the dictionary and two witnesses per relevant short mask. Set $V(N,j)=(j+1)N^j$. One sufficient budget is
+\[
+ T=2^{6s+2}(s+2)(s+2n+2)^{s+1} V(N,R)+2V(N,r).
+\]
+The first radius $R$ controls agreement near a dictionary word. The second radius $r$ rules out short global periods. These are different requirements.
+
+Suppose there are $M$ seed positions, with repetitions allowed, and each supported input is wrong at most $e$ times. At least $M-Te$ positions survive. With $Te<M$ at least one survives. On \emph{every} surviving seed, acceptance filtering leaves $\Omega$ unchanged, including its order and multiplicities. This preserves all the uniform projection counts required by the repair argument. The \src{SABoundary}{boundary examples} explain the role of strictness.
+\subh{Keep the same seed}
+The linear computation exposes both input ports of every AND and the final output. A short nonzero mask in the joint kernel would leave those arguments unchanged in order, hence preserve the original answer on every input. The global witnesses exclude such masks.
+
+For $s_X$ linear instructions, $k$ exposed forms, $2j\le r$ and $N<F^j$, the \src{XorLemma}{XOR lemma} gives, under its other hypotheses,
+\[
+ 8(r+1)N + \frac{4(r+1)N}{5+4F}
+ \le (r+1)(4s_X+9k)+8N.
+\]
+The Lean statement clears the denominator. In the application $k=2a+1$ for $a$ AND gates. Combining the estimate with the bound on $a$ gives the contradiction under the strict predicate \src{XThreshold}{Threshold}. Using unrelated good seeds for the two inequalities would break this step.
+
+\unit{4}{TOPICS 07 TO 10}{What the code proof needs}
+\subh{Distance after coordinatewise products}
+For a binary linear code $C$, its square is the binary span of all coordinatewise products of pairs of codewords. A lower bound for the weight of each nonzero word in that span feeds the second coupling. The formal development treats length, square distance and cost of the encoding circuit separately.
+\subh{The finite field computation}
+A symbol has nine bits. With $T^9=1+T^4$, the map $\phi$ outputs the nine coordinates followed by their 36 pairwise sums. The decoder $D$ performs 1,014 row additions. Write $b_i=xy^{2^i}+yx^{2^i}$ in the field. The \src{FieldIdentity}{kernel calculation} verifies
+\[
+ D(\phi(x)\odot\phi(y))=(xy,b_1,b_2,b_3,b_4)
+ \qquad(x,y\in\mathbb F_{512}).
+\]
+Each of 45 bit columns represents all $2^{18}$ ordered pairs. Separate lemmas prove that the parallel computation agrees with evaluation on each pair. The Python computation is an independent check. Invertibility on all 45 bits also needs the row-operation argument.
+\subh{From a place to a code family}
+The one-point argument takes a marked rational place, pole-order laws and separating evaluations. The \notelink{RR-NOTES}{section-count argument} controls dimensions and zeros. If $G(a)$ counts missing pole orders through $a$, the construction uses a bound of the form $9(a+1-G(a))\ge m$ for $m$ message bits. The \src{WSMain}{Weierstrass interface} gives ways to obtain the required counts from further premises.
+
+The draft draws on \href{https://arxiv.org/abs/1204.3057}{Randriambololona, Proposition 15} and the tower of \href{https://arxiv.org/abs/1202.5922}{Bassa, Beelen, Garcia and Stichtenoth, Theorem 1.2}. These are mathematical references. The Lean project still needs an implementation of the growing family satisfying its interfaces.
+\callout{\textbf{Practical review point.} The local map is checked unconditionally for the specified field. The existence of the required sequence of evaluation domains is a separate question.}
+
+\unit{5}{TOPICS 12 TO 15}{Adaptive oracle queries}
+A free query reads a fixed list of registers and writes one Boolean reply. Its arguments may depend on previous replies. The program can repeat a query, and a single input pin can appear several times. Ordinary signed XOR and AND instructions are counted.
+\subh{Total arity}
+Write $Q$ for the sum of arities with multiplicities and let $T$ now denote the trial gain in the no-oracle numerical test. With the other hypotheses of \src{OMain}{mcsp\_transfer} in force, use
+\[
+ w=\left\lceil\frac{299545 Q}{99732}\right\rceil.
+\]
+When $w\le T$ the resulting lower bound on ordinary gates is $S_0>2N+T-w$. This is a sufficient loss. The transfer uses the numerical test itself. With unlimited repetition a single free binary NAND function can implement every finite truth table.
+\subh{Count informative calls}
+A reply is informative if it separates two supported inputs that had the same earlier reply history. Width at most $D$ and affine reply rank at most $r$ bound the corresponding argument count by $Dr$. The affine system still has a separate leaf count. The \notelink{RANK-README}{rank analysis} explains why the joint construction alone does not establish a final loss linear in $Dr$.
+\subh{Charge surviving gates}
+For a positive input isolated by $p$ coordinates, write $v$ for the arity of informative calls. Out of $X$ XORs and $A$ ANDs, the local argument charges $C$ XORs and $B$ nonlinear checks. One finite test gives
+\[
+ 4(2N+t)+9V < 4C+9(p+v+B).
+\]
+If $p+v\le V$ and $9B\le4(A+X-C)$, then $X+A>2N+t$. The second condition is additional. In the \src{YChain}{conjunction example}, every AND can survive at a single positive input. The \notelink{COMP-README}{earlier XOR saving} charges some of the same gates. The two savings cannot simply be added.
+
+\unit{6}{PROOF BOUNDARY}{What remains to be shown}
+\subh{1. Supply the family of evaluation domains}
+Instantiate the marked-place, growth, separation and section-count hypotheses on all required levels. Transfer the evaluation spaces to the interfaces in \src{RRPlace}{RRPlace}, \src{WSSplit}{WSSplit} or \src{WSMain}{WSMain} as appropriate. The finite field and single-level examples alone do not yield a growing tower.
+\subh{2. Pay for the input to the sampler}
+Build a family satisfying \src{SAConstruct}{Source}, including the auxiliary supply ports, allowed arithmetic, raw taps and power readouts. Fit \texttt{Fast}, \texttt{Cost} and the combined inner budget for each relevant length. Some address indexing is already handled in \src{SAAddresses}{SAAddresses}.
+\subh{3. Connect the finite hypotheses to the asymptotics}
+Establish coverage of the prepared circuit for the allowed guesses and the required support and size conditions for each realization. Choose the radii and numerical parameters so the strict error bound and the arithmetic predicate hold together. This includes rounding. A verified implication at one finite parameter choice does not settle this uniform step.
+\subh{4. Treat the larger threshold separately}
+The large-threshold route requires enough low-cost shifts on a selected patch. The combinatorial construction and counting argument in Section 10 remain outside the finite implementation. The smaller threshold can be reviewed without this part.
+
+\callout{\textbf{Suggested review order.} Start with the source and cost assumptions in \src{SAMain}{SAMain}. Trace the deterministic argument back through \src{AboveTwo}{AboveTwo}. For the geometry, inspect the statement of \src{WSMain}{level\_to\_repair} before attempting a new instance.}
+\vfill
+{\small\color{slate}This companion does not establish a complexity-class separation or a superlinear circuit lower bound for unrestricted MCSP.}
+
+\unit{7}{BUILD AND REVIEW}{Reproduce the checks}
+\subh{Run from the Lean project directory}
+Use Python 3.10 or newer with assertions enabled and Lean 4.24.0 with Lake. The pinned package uses the libraries shipped with Lean. No external Lean packages are required for the main build.
+
+\begingroup\small\ttfamily
+git clone https://github.com/Matarener/math.git\par
+cd math/randomized-mcsp/lean\par
+lake env lean --version\par
+python -B verify.py\par
+\endgroup
+\subh{What the runner checks}
+The runner builds the library and runs ten finite Python checks. It then uses \href{\repo/Axioms.lean}{Axioms.lean} to inspect the dependencies of each indexed declaration. The allowed set consists of \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. An explicit premise of a theorem is part of its type and will not appear as an axiom.
+
+\href{\repo/Inventory.lean}{Inventory.lean} looks up each name in the imported environment, verifies its theorem status and prints the module and type. The catalogue generator compares the results with the source declarations, topic pages, tabular index and LaTeX lists. An ordinary verification run leaves the published files intact. See \href{\repo/README.md}{the project guide} for updating the index.
+\subh{Reading a single theorem}
+Search \href{\repo/theorems.tsv}{the index} for a name, then follow the corresponding topic link. For interactive inspection put the following lines in a local Lean file and run \texttt{lake env lean Inspect.lean} in this directory.
+
+\begingroup\small\ttfamily
+import MCSPAudit\par
+\#check Audit.Sampling.gain\par
+\#print axioms Audit.Sampling.gain\par
+\endgroup
+\vfill
+{\small\color{slate}Catalogue links follow the main branch. For exact reproduction, check out the revision containing this PDF and use the adjoining source files. The identifiers enumerate named theorems in topic, module and source order.}
+\input{catalogue.tex}
+\end{document}

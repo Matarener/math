@@ -1,0 +1,6 @@
+name = "MCSPAudit"
+version = "0.1.0"
+defaultTargets = ["MCSPAudit"]
+
+[[lean_lib]]
+name = "MCSPAudit"
